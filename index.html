@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Arcade Racing</title>
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+    font-family:Arial;
+}
+#gameCanvas{
+    background:linear-gradient(#87ceeb,#444);
+    display:block;
+    margin:0 auto;
+}
+#hud{
+    position:absolute;
+    top:20px;
+    left:20px;
+    color:white;
+    font-size:18px;
+}
+#nitroBar{
+    position:absolute;
+    bottom:20px;
+    left:20px;
+    width:200px;
+    height:15px;
+    background:#333;
+}
+#nitroFill{
+    height:100%;
+    width:100%;
+    background:cyan;
+}
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="400" height="700"></canvas>
+<div id="hud">Speed: 0 | Score: 0</div>
+<div id="nitroBar"><div id="nitroFill"></div></div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let car = { x:200, y:600, width:40, height:70 };
+let keys = {};
+let speed = 5;
+let score = 0;
+let nitro = 100;
+let traffic = [];
+
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+function spawnTraffic(){
+    traffic.push({
+        x:Math.random()*350,
+        y:-100,
+        width:40,
+        height:70
+    });
+}
+
+setInterval(spawnTraffic,1500);
+
+function drawCar(){
+    ctx.fillStyle="red";
+    ctx.fillRect(car.x,car.y,car.width,car.height);
+}
+
+function drawTraffic(){
+    ctx.fillStyle="yellow";
+    traffic.forEach(t=>{
+        ctx.fillRect(t.x,t.y,t.width,t.height);
+    });
+}
+
+function updateTraffic(){
+    traffic.forEach((t,index)=>{
+        t.y += speed;
+        if(t.y > 700){
+            traffic.splice(index,1);
+            score+=10;
+        }
+
+        // Collision
+        if(
+            car.x < t.x+t.width &&
+            car.x+car.width > t.x &&
+            car.y < t.y+t.height &&
+            car.y+car.height > t.y
+        ){
+            alert("💥 Crash! Final Score: "+score);
+            location.reload();
+        }
+    });
+}
+
+function update(){
+    ctx.clearRect(0,0,400,700);
+
+    // Controls
+    if(keys["ArrowLeft"] && car.x>0) car.x-=5;
+    if(keys["ArrowRight"] && car.x<360) car.x+=5;
+
+    // Nitro
+    if(keys[" "] && nitro>0){
+        speed=12;
+        nitro-=1;
+    }else{
+        speed=6;
+        if(nitro<100) nitro+=0.2;
+    }
+
+    updateTraffic();
+    drawCar();
+    drawTraffic();
+
+    document.getElementById("hud").innerText =
+        "Speed: "+speed+" | Score: "+score;
+
+    document.getElementById("nitroFill").style.width =
+        nitro+"%";
+
+    requestAnimationFrame(update);
+}
+
+update();
+</script>
+</body>
+</html>
